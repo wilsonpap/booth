@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Booth">
+<meta name="theme-color" content="#D3381F">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="preload" href="assets/fonts/BricolageGrotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/app.css">
+<title>Booth</title>
+</head>
+<body data-screen="boot">
+
+<!-- live mirror: sits behind every guest screen -->
+<video id="mirror" autoplay playsinline muted aria-hidden="true"></video>
+
+<!-- the pennant string: decoration on the idle screen, progress during a session -->
+<div id="bunting" aria-hidden="true"><svg id="buntingSvg" preserveAspectRatio="none"></svg></div>
+
+<!-- ATTRACT -->
+<section id="attract" class="screen" aria-label="Start screen">
+  <div id="reel" aria-hidden="true"></div>
+  <button id="startTap" class="tap-surface" aria-label="Tap to start"></button>
+  <div class="band">
+    <div class="band-text">
+      <h1 id="eventTitle"></h1>
+      <p id="eventSub"></p>
+    </div>
+    <button id="startBtn" class="capsule capsule-xl" type="button">Tap to start</button>
+  </div>
+</section>
+
+<!-- GUEST LAYOUT CHOICE -->
+<section id="choose" class="screen" aria-label="Choose a layout">
+  <div class="choose-panel">
+    <h2>Pick your photo</h2>
+    <div class="choose-row">
+      <button class="choice" data-layout="strip" type="button">
+        <span class="choice-art choice-strip"><i></i><i></i><i></i></span>
+        <span class="choice-label">Photo strip</span>
+        <span class="choice-note">3 photos</span>
+      </button>
+      <button class="choice" data-layout="grid" type="button">
+        <span class="choice-art choice-grid" id="chooseGridArt"><i></i><i></i><i></i><i class="msg">Aa</i></span>
+        <span class="choice-label">2×2 grid</span>
+        <span class="choice-note">3 photos, wide</span>
+      </button>
+    </div>
+    <button id="chooseBack" class="capsule capsule-quiet" type="button">Back</button>
+  </div>
+</section>
+
+<!-- CAPTURE -->
+<section id="capture" class="screen" aria-label="Taking photos">
+  <div id="countCell" aria-live="assertive"><span id="countDigit"></span></div>
+  <p id="shotLabel" aria-live="polite"></p>
+</section>
+<div id="flash" aria-hidden="true"></div>
+
+<!-- RESULT -->
+<section id="result" class="screen" aria-label="Your photo">
+  <div class="result-stage">
+    <figure class="result-figure">
+      <img id="resultImg" alt="Your photo">
+    </figure>
+    <div class="result-actions">
+      <p class="save-hint"><span class="icon" data-icon="hand"></span>Press and hold your photo to save it</p>
+      <button id="printBtn" class="capsule capsule-lg" type="button"><span class="icon" data-icon="print"></span>Print</button>
+      <button id="sendBtn" class="capsule capsule-lg capsule-alt" type="button"><span class="icon" data-icon="send"></span>Send</button>
+      <button id="doneBtn" class="capsule capsule-lg capsule-quiet" type="button"><span class="icon" data-icon="check"></span>Done</button>
+      <p id="resetNote" class="reset-note"></p>
+    </div>
+  </div>
+</section>
+
+<!-- CAMERA PROBLEM -->
+<section id="camProblem" class="screen" aria-label="Camera problem">
+  <div class="problem-panel">
+    <h2 id="camProblemTitle">The camera is off</h2>
+    <p id="camProblemBody"></p>
+    <button id="camRetry" class="capsule capsule-lg" type="button">Try again</button>
+  </div>
+</section>
+
+<!-- PASSCODE -->
+<section id="lock" class="screen" aria-label="Host passcode">
+  <div class="lock-panel">
+    <h2 id="lockTitle">Host passcode</h2>
+    <div id="lockDots" class="lock-dots" aria-live="polite"><i></i><i></i><i></i><i></i></div>
+    <p id="lockMsg" class="lock-msg"></p>
+    <div class="keypad" id="keypad"></div>
+    <button id="lockCancel" class="capsule capsule-quiet" type="button">Cancel</button>
+  </div>
+</section>
+
+<!-- HOST SETTINGS -->
+<section id="admin" class="screen sheet-screen" aria-label="Host settings">
+  <header class="sheet-head">
+    <h2>Host settings</h2>
+    <button id="adminDone" class="capsule" type="button">Back to booth</button>
+  </header>
+  <div class="sheet-body">
+
+    <p id="passBanner" class="banner" hidden>No passcode yet: anyone who finds the corner can open this page. <button type="button" class="link" data-action="set-pass">Set a passcode</button></p>
+
+    <section class="group" aria-labelledby="gEvent">
+      <h3 id="gEvent">Event</h3>
+      <label class="field"><span>Title</span><input id="fTitle" type="text" maxlength="40" autocomplete="off" placeholder="Maya turns 7"></label>
+      <label class="field"><span>Second line</span><input id="fSub" type="text" maxlength="48" autocomplete="off" placeholder="14 June 2027"></label>
+      <div class="field"><span id="paperLbl">Paper colours</span><div id="paperPick" class="swatches" role="radiogroup" aria-labelledby="paperLbl"></div></div>
+    </section>
+
+    <section class="group" aria-labelledby="gLayout">
+      <h3 id="gLayout">Layout</h3>
+      <div class="seg" role="radiogroup" aria-labelledby="gLayout" id="layoutSeg">
+        <button type="button" role="radio" data-value="strip">Photo strip</button>
+        <button type="button" role="radio" data-value="grid">2×2 grid</button>
+        <button type="button" role="radio" data-value="guest">Guests choose</button>
+      </div>
+      <div class="field"><span id="gtLbl">2×2 grid: message tile</span>
+        <div class="seg" role="radiogroup" aria-labelledby="gtLbl" id="gridTextSeg">
+          <button type="button" role="radio" data-value="left">Bottom left</button>
+          <button type="button" role="radio" data-value="right">Bottom right</button>
+        </div>
+        <p class="help">The grid is a landscape 6 × 4 in print of four tiles: three photos and one tile for the event title and second line.</p>
+      </div>
+    </section>
+
+    <section class="group" aria-labelledby="gFrames">
+      <h3 id="gFrames">Frames</h3>
+      <p class="help">Each layout uses one frame. Tap a frame to use it, or Edit to change it in the studio. The studio has backgrounds, stickers, lettering and your own pictures.</p>
+      <h4>Photo strip</h4>
+      <div class="frame-list" id="framesStrip"></div>
+      <h4>2×2 grid</h4>
+      <div class="frame-list" id="framesGrid"></div>
+      <div class="row-actions">
+        <button type="button" class="capsule" data-action="new-frame"><span class="icon" data-icon="plus"></span>Open the frame studio</button>
+        <button type="button" class="capsule capsule-alt" data-action="upload-frame"><span class="icon" data-icon="upload"></span>Upload a finished frame</button>
+      </div>
+      <p class="help">Designing in another app? Start from a template: it marks where the photos go.
+        <button type="button" class="link" data-action="template" data-layout="strip">Strip template</button> ·
+        <button type="button" class="link" data-action="template" data-layout="grid">Grid template</button></p>
+    </section>
+
+    <section class="group" aria-labelledby="gBooth">
+      <h3 id="gBooth">Booth</h3>
+      <div class="field"><span id="cdLbl">Countdown</span>
+        <div class="seg" role="radiogroup" aria-labelledby="cdLbl" id="countSeg">
+          <button type="button" role="radio" data-value="3">3 s</button>
+          <button type="button" role="radio" data-value="5">5 s</button>
+          <button type="button" role="radio" data-value="10">10 s</button>
+        </div></div>
+      <div class="field"><span id="rsLbl">Back to start after</span>
+        <div class="seg" role="radiogroup" aria-labelledby="rsLbl" id="resetSeg">
+          <button type="button" role="radio" data-value="20">20 s</button>
+          <button type="button" role="radio" data-value="40">40 s</button>
+          <button type="button" role="radio" data-value="90">90 s</button>
+        </div></div>
+      <div class="field"><span id="camLbl">Camera</span>
+        <div class="seg" role="radiogroup" aria-labelledby="camLbl" id="camSeg">
+          <button type="button" role="radio" data-value="user">Front</button>
+          <button type="button" role="radio" data-value="environment">Back</button>
+        </div></div>
+      <label class="toggle"><input type="checkbox" id="fMirror"><span>Mirror photos, like the preview</span></label>
+      <label class="toggle"><input type="checkbox" id="fReel"><span>Show recent photos on the start screen</span></label>
+    </section>
+
+    <section class="group" aria-labelledby="gPhotos">
+      <h3 id="gPhotos">Photos</h3>
+      <p class="help" id="photoStats"></p>
+      <div class="row-actions">
+        <button type="button" class="capsule" data-action="gallery"><span class="icon" data-icon="photos"></span>Open gallery</button>
+        <button type="button" class="capsule capsule-danger" data-action="clear-gallery"><span class="icon" data-icon="trash"></span><span>Delete all photos</span></button>
+      </div>
+    </section>
+
+    <section class="group" aria-labelledby="gSecurity">
+      <h3 id="gSecurity">Lock</h3>
+      <div class="row-actions">
+        <button type="button" class="capsule capsule-alt" data-action="set-pass"><span class="icon" data-icon="lock"></span><span id="passBtnLabel">Set passcode</span></button>
+      </div>
+      <p class="help">To open these settings during an event, press and hold the top-right corner of the start screen for two seconds.</p>
+      <p class="help">To stop guests leaving the booth, turn on <b>Guided Access</b> in the iPad's Settings › Accessibility, then triple-click the top button while the booth is open.</p>
+    </section>
+  </div>
+</section>
+
+<!-- GALLERY -->
+<section id="gallery" class="screen sheet-screen" aria-label="Gallery">
+  <header class="sheet-head">
+    <button id="galleryBack" class="capsule capsule-quiet" type="button"><span class="icon" data-icon="back"></span>Settings</button>
+    <h2>Gallery <span id="galleryCount" class="count"></span></h2>
+    <button id="galleryShareAll" class="capsule" type="button"><span class="icon" data-icon="send"></span>Send all</button>
+  </header>
+  <div class="sheet-body">
+    <div id="galleryGrid" class="gallery-grid"></div>
+    <p id="galleryEmpty" class="empty" hidden>No photos yet. They appear here as guests use the booth.</p>
+  </div>
+</section>
+
+<!-- GALLERY VIEWER -->
+<section id="viewer" class="screen" aria-label="Photo">
+  <div class="result-stage">
+    <figure class="result-figure">
+      <img id="viewerImg" alt="">
+      <figcaption id="viewerNo"></figcaption>
+    </figure>
+    <div class="result-actions">
+      <p class="save-hint"><span class="icon" data-icon="hand"></span>Press and hold the photo to save it</p>
+      <button id="viewerPrint" class="capsule capsule-lg" type="button"><span class="icon" data-icon="print"></span>Print</button>
+      <button id="viewerSend" class="capsule capsule-lg capsule-alt" type="button"><span class="icon" data-icon="send"></span>Send</button>
+      <button id="viewerDelete" class="capsule capsule-lg capsule-danger" type="button"><span class="icon" data-icon="trash"></span><span>Delete</span></button>
+      <button id="viewerClose" class="capsule capsule-lg capsule-quiet" type="button"><span class="icon" data-icon="back"></span>Gallery</button>
+    </div>
+  </div>
+</section>
+
+<!-- FRAME STUDIO -->
+<section id="studio" class="screen sheet-screen" aria-label="Frame studio">
+  <header class="sheet-head">
+    <button id="stCancel" class="capsule capsule-quiet" type="button">Cancel</button>
+    <h2 id="stTitle">Frame studio</h2>
+    <div class="head-tools">
+      <button id="stUndo" class="icon-btn icon-on-ground" type="button" aria-label="Undo"><span class="icon" data-icon="undo"></span></button>
+      <button id="stRedo" class="icon-btn icon-on-ground" type="button" aria-label="Redo"><span class="icon" data-icon="redo"></span></button>
+      <button id="stSave" class="capsule" type="button">Save frame</button>
+    </div>
+  </header>
+  <div class="studio-body">
+    <div class="stage-wrap" id="stStageWrap">
+      <div class="stage" id="stStage">
+        <canvas id="stCanvas" aria-label="Frame preview"></canvas>
+        <div class="sel" id="stSel" hidden>
+          <button type="button" class="sel-del" id="stDel" aria-label="Delete this layer"><span class="icon" data-icon="close"></span></button>
+          <button type="button" class="sel-handle" id="stHandle" aria-label="Drag to resize and turn"><span class="icon" data-icon="resize"></span></button>
+        </div>
+      </div>
+      <p class="help stage-help" id="stStageHelp">Drag to move. Pinch, or drag the round handle, to resize and turn. Grey blocks stand in for guests&#39; photos.</p>
+    </div>
+    <aside class="studio-panel" id="stPanel">
+      <div class="inspector" id="stInspector" hidden></div>
+      <div class="tabs" role="tablist" id="stTabs" aria-label="Studio tools">
+        <button type="button" role="tab" data-tab="frame">Frame</button>
+        <button type="button" role="tab" data-tab="stickers">Stickers</button>
+        <button type="button" role="tab" data-tab="text">Text</button>
+        <button type="button" role="tab" data-tab="images">Pictures</button>
+        <button type="button" role="tab" data-tab="layers">Layers</button>
+      </div>
+      <div class="pane" id="stPane" role="tabpanel"></div>
+    </aside>
+  </div>
+  <input type="file" id="stFile" accept="image/*" hidden>
+</section>
+
+<!-- hidden host corner (long-press) -->
+<div id="hostCorner" aria-hidden="true"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
