@@ -201,11 +201,11 @@ body[data-screen="attract"] #bunting, body[data-screen="choose"] #bunting, body[
 #countCell {
   position: relative; z-index: 4; width: clamp(220px, 36vmin, 360px); aspect-ratio: 1;
   display: grid; place-items: center; border-radius: 34px;
-  background: var(--ground); color: var(--on-ground); box-shadow: 0 30px 60px -28px rgb(0 0 0 / .7);
+  background: color-mix(in srgb, var(--ground) 30%, transparent); color: var(--on-ground);
   transition: transform var(--dur) var(--paper-ease), opacity .25s;
 }
 #countCell.hide { transform: scale(.6); opacity: 0; }
-#countDigit { font-size: clamp(170px, 28vmin, 280px); font-weight: 800; line-height: 1; letter-spacing: -.04em; }
+#countDigit { font-size: clamp(170px, 28vmin, 280px); font-weight: 800; line-height: 1; letter-spacing: -.04em; text-shadow: 0 2px 14px rgb(0 0 0 / .35); }
 #countDigit.tick { animation: tick var(--dur) var(--paper-ease); }
 @keyframes tick { from { transform: scale(.55); opacity: .2; } to { transform: none; opacity: 1; } }
 #shotLabel {

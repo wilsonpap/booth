@@ -1,5 +1,5 @@
 // Offline: serve the booth from cache, refresh it in the background when online.
-const CACHE = "booth-v4";
+const CACHE = "booth-v5";
 const FILES = [
   "./", "index.html", "css/app.css", "manifest.webmanifest",
   "js/main.js", "js/papers.js", "js/icons.js", "js/db.js", "js/camera.js", "js/compose.js",
